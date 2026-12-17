@@ -16,6 +16,7 @@
 import {
   getCookie,
   getCookies,
+  getRequest,
   setCookie,
   deleteCookie,
 } from '@tanstack/start-server-core/request-response'
@@ -23,6 +24,26 @@ import type {
   CookieHandler,
   CookieSerializeOptions,
 } from '@auth0/auth0-server-js'
+
+// Cookies written during each request, `null` for a deleted one. Keyed by the
+// request object (`getRequest()` returns the same one for the whole request), so
+// the entries are per request and are dropped with it. Module-private: every
+// handler instance shares it, so the transaction and session stores agree.
+const writesByRequest = new WeakMap<Request, Map<string, string | null>>()
+
+function writesForCurrentRequest(): Map<string, string | null> | undefined {
+  return writesByRequest.get(getRequest())
+}
+
+function recordWrite(name: string, value: string | null): void {
+  const request = getRequest()
+  let writes = writesByRequest.get(request)
+  if (!writes) {
+    writes = new Map()
+    writesByRequest.set(request, writes)
+  }
+  writes.set(name, value)
+}
 
 /**
  * Bridges `@auth0/auth0-server-js`'s {@link CookieHandler} contract onto
@@ -36,6 +57,13 @@ import type {
  *
  * `storeOptions` is therefore unused here. The type parameter is `void` to make
  * that explicit while still satisfying the generic interface.
+ *
+ * Reads see the writes made earlier in the same request. TanStack Start's
+ * `getCookie`/`getCookies` parse the request's `Cookie` header, which is what the
+ * browser sent, so a cookie set on the response is not visible to them. The
+ * foundation reads the session again after it saves it (for example a second
+ * token call in one request), so this handler records each write and applies it on
+ * top of what TanStack Start returns. The response is written exactly as before.
  */
 export class TanStackStartCookieHandler implements CookieHandler<void> {
   setCookie(
@@ -44,19 +72,35 @@ export class TanStackStartCookieHandler implements CookieHandler<void> {
     options?: CookieSerializeOptions,
   ): void {
     setCookie(name, value, options)
+    // `maxAge: 0` is how a store asks to clear a cookie, and the browser drops it,
+    // so a later read must not find it.
+    recordWrite(name, options?.maxAge != null && options.maxAge <= 0 ? null : value)
   }
 
   getCookie(name: string): string | undefined {
+    const writes = writesForCurrentRequest()
+    if (writes?.has(name)) return writes.get(name) ?? undefined
     return getCookie(name)
   }
 
   getCookies(): Record<string, string> {
-    return getCookies()
+    const sent = getCookies()
+    const writes = writesForCurrentRequest()
+    if (!writes?.size) return sent
+    // A new object: the one TanStack Start returned is left untouched. It has no
+    // prototype, like the one it returns, so a cookie named `__proto__` is a plain key.
+    const merged: Record<string, string> = Object.assign(Object.create(null), sent)
+    for (const [name, value] of writes) {
+      if (value === null) delete merged[name]
+      else merged[name] = value
+    }
+    return merged
   }
 
   deleteCookie(name: string, _storeOptions?: void, options?: CookieSerializeOptions): void {
     // TanStack Start's deleteCookie takes (name, options); the middle
     // storeOptions slot from the interface is unused.
     deleteCookie(name, options)
+    recordWrite(name, null)
   }
 }
