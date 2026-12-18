@@ -45,7 +45,7 @@ async function logStep<T>(step: string, run: () => Promise<T>): Promise<T> {
 
 /** Step 1 (new user): request a signup challenge for the given email. */
 export const registerChallengeFn = createServerFn()
-  .inputValidator((email: string) => email)
+  .validator((email: string) => email)
   .handler(({ data: email }) =>
     logStep('registerChallenge', () => passkeyRegister(auth0, { email })),
   )
@@ -61,7 +61,7 @@ export const loginChallengeFn = createServerFn().handler(() =>
  * returned to the client (and the token result must not be sent to it).
  */
 export const getTokenFn = createServerFn()
-  .inputValidator((d: Parameters<typeof passkeyGetToken>[1]) => d)
+  .validator((d: Parameters<typeof passkeyGetToken>[1]) => d)
   .handler(async ({ data }) => {
     await logStep('getToken', () => passkeyGetToken(auth0, data))
   })
