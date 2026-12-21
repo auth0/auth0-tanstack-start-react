@@ -64,6 +64,10 @@ function recordWrite(name: string, value: string | null): void {
  * foundation reads the session again after it saves it (for example a second
  * token call in one request), so this handler records each write and applies it on
  * top of what TanStack Start returns. The response is written exactly as before.
+ *
+ * The record is by cookie name only: it does not model `path` or `domain`. A cookie
+ * written with a `path` that the browser would not send to this URL is still found by
+ * a later read in the same request. The SDK's own cookies all use `path: '/'`.
  */
 export class TanStackStartCookieHandler implements CookieHandler<void> {
   setCookie(
