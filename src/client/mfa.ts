@@ -20,8 +20,9 @@ import type {
  * @example
  * ```ts
  * // app: src/mfa.server.ts
+ * // `.validator()` needs @tanstack/react-start >= 1.168.25; older versions use `.inputValidator()`.
  * export const getAuthenticatorsFn = createServerFn()
- *   .inputValidator((d: { mfaToken: string }) => d)
+ *   .validator((d: { mfaToken: string }) => d)
  *   .handler(({ data }) => mfaGetAuthenticators(auth0, data))
  * // ...challengeFn, verifyFn, enrollFn similarly
  * ```

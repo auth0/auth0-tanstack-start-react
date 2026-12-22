@@ -490,6 +490,8 @@ them from a component with `useMfa`. The typical flow is: an operation triggers 
 list the enrolled factors, challenge one, and verify the code. If the user has no factors, enroll
 one first.
 
+`.validator()` needs `@tanstack/react-start` 1.168.25 or newer. Older versions use `.inputValidator()`, which newer ones removed.
+
 ```ts
 // src/mfa.server.ts
 import { createServerFn } from '@tanstack/react-start'
@@ -502,19 +504,19 @@ import {
 import { auth0 } from '~/auth.server'
 
 export const getAuthenticatorsFn = createServerFn()
-  .inputValidator((d: { mfaToken: string }) => d)
+  .validator((d: { mfaToken: string }) => d)
   .handler(({ data }) => mfaGetAuthenticators(auth0, data))
 
 export const challengeFn = createServerFn()
-  .inputValidator((d: { mfaToken: string; authenticatorId?: string; challengeType: 'otp' | 'oob' }) => d)
+  .validator((d: { mfaToken: string; authenticatorId?: string; challengeType: 'otp' | 'oob' }) => d)
   .handler(({ data }) => mfaChallenge(auth0, data))
 
 export const verifyFn = createServerFn()
-  .inputValidator((d: Parameters<typeof mfaVerify>[1]) => d)
+  .validator((d: Parameters<typeof mfaVerify>[1]) => d)
   .handler(({ data }) => mfaVerify(auth0, data))
 
 export const enrollFn = createServerFn()
-  .inputValidator((d: Parameters<typeof mfaEnroll>[1]) => d)
+  .validator((d: Parameters<typeof mfaEnroll>[1]) => d)
   .handler(({ data }) => mfaEnroll(auth0, data))
 ```
 
@@ -686,6 +688,8 @@ browser performs the WebAuthn ceremony in between. The flow has three steps:
 
 Wire steps 1 and 3 as server functions that the browser calls. Step 2 runs in the component.
 
+`.validator()` needs `@tanstack/react-start` 1.168.25 or newer. Older versions use `.inputValidator()`, which newer ones removed.
+
 ```ts
 // src/passkey.server.ts
 import { createServerFn } from '@tanstack/react-start'
@@ -698,7 +702,7 @@ import { auth0 } from '~/auth.server'
 export const challengeFn = createServerFn().handler(() => passkeyChallenge(auth0))
 
 export const getTokenFn = createServerFn()
-  .inputValidator((d: Parameters<typeof passkeyGetToken>[1]) => d)
+  .validator((d: Parameters<typeof passkeyGetToken>[1]) => d)
   .handler(({ data }) => passkeyGetToken(auth0, data))
 ```
 

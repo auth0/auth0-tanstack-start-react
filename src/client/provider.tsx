@@ -82,6 +82,24 @@ export interface Auth0ProviderProps {
 }
 
 /**
+ * `useRouteContext` with its route-id generics erased.
+ *
+ * The SDK reads the context from a route id chosen at runtime (`from`), so the
+ * router's per-route types add nothing here. Resolving them is also costly:
+ * since `@tanstack/react-router` 1.171.0 the call fails to type-check with
+ * TS2589 ("Type instantiation is excessively deep") when the DTS build runs.
+ * Typing it by hand keeps the build independent of the router's type-level
+ * changes.
+ *
+ * The cast means the compiler no longer checks this call against the real hook.
+ * `provider.router.test.tsx` renders the provider under a real router to cover that.
+ */
+const useUntypedRouteContext = useRouteContext as unknown as (options: {
+  from: string
+  select: (context: { auth0?: Auth0RouterContext }) => Auth0RouterContext | undefined
+}) => Auth0RouterContext | undefined
+
+/**
  * Root provider. Place in `__root.tsx`. In RWA/SSR mode it reads the auth state
  * resolved server-side (via `auth0BeforeLoad()` → `context.auth0`), keeps the
  * client-side cache in sync for zero-round-trip client navigation, and exposes
@@ -99,10 +117,10 @@ export function Auth0Provider({
   // misconfiguration where the root route is named or structured differently.
   let routeContext: Auth0RouterContext | undefined
   try {
-    routeContext = useRouteContext({
+    routeContext = useUntypedRouteContext({
       from,
-      select: (ctx: { auth0?: Auth0RouterContext }) => ctx.auth0,
-    }) as Auth0RouterContext | undefined
+      select: (ctx) => ctx.auth0,
+    })
   } catch (error) {
     throw new Error(
       `Auth0Provider could not read the route context from "${from}". Ensure ` +
