@@ -86,10 +86,13 @@ export interface Auth0ProviderProps {
  *
  * The SDK reads the context from a route id chosen at runtime (`from`), so the
  * router's per-route types add nothing here. Resolving them is also costly:
- * with `@tanstack/react-router` 1.171.0 / `@tanstack/router-core` 1.172.0 the
- * call fails to type-check with TS2589 ("Type instantiation is excessively
- * deep") when the DTS build runs. Typing it by hand keeps the build independent
- * of the router's type-level changes.
+ * since `@tanstack/react-router` 1.171.0 the call fails to type-check with
+ * TS2589 ("Type instantiation is excessively deep") when the DTS build runs.
+ * Typing it by hand keeps the build independent of the router's type-level
+ * changes.
+ *
+ * The cast means the compiler no longer checks this call against the real hook.
+ * `provider.router.test.tsx` renders the provider under a real router to cover that.
  */
 const useUntypedRouteContext = useRouteContext as unknown as (options: {
   from: string
